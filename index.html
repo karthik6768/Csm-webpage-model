@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Secure Login & Image Upload</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: linear-gradient(135deg, #141E30, #243B55);
+}
+
+/* Top Right Buttons */
+.top-right {
+    position: fixed;
+    top: 15px;
+    right: 20px;
+}
+
+.top-right button {
+    padding: 8px 15px;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    margin-left: 10px;
+    color: white;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.home-btn { background: #1f6feb; }
+.help-btn { background: #17a2b8; }
+.logout-btn { background: #dc3545; }
+
+.top-right button:hover {
+    transform: scale(1.05);
+    opacity: 0.9;
+}
+
+/* Glass Container */
+.container {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(15px);
+    padding: 30px;
+    width: 400px;
+    border-radius: 15px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+    text-align: center;
+    color: white;
+    display: none;
+}
+
+input {
+    width: 90%;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+}
+
+button {
+    background: #1f6feb;
+    color: white;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    margin: 5px;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #1558c0;
+    transform: scale(1.05);
+}
+
+.error { color: #ff6b6b; }
+.success { color: #00ffcc; font-weight: bold; }
+
+.gallery img {
+    width: 100px;
+    margin: 5px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.gallery img:hover {
+    transform: scale(1.08);
+}
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 999;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.85);
+    text-align: center;
+}
+
+.modal-content {
+    margin-top: 60px;
+    max-width: 80%;
+    max-height: 80%;
+    border-radius: 15px;
+}
+
+.close {
+    position: absolute;
+    top: 20px;
+    right: 35px;
+    color: white;
+    font-size: 35px;
+    font-weight: bold;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- TOP RIGHT -->
+<div class="top-right">
+
+    <!-- Before Login -->
+    <button class="home-btn" id="signInBtn" onclick="showLogin()">Sign In</button>
+    
+    <!-- After Login -->
+    <span id="afterLoginBtns" style="display:none;">
+   <button class="home-btn" onclick="showsignPage()">Home</button>
+    <button class="help-btn" onclick="showHelp()">Help</button>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+</span>
+
+
+
+</div>
+
+<!-- LOGIN PAGE -->
+<div class="container" id="loginPage">
+    <h2>Login</h2>
+    <form onsubmit="login(event)">
+        <input type="text" id="username" placeholder="Username" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button type="submit">Login</button>
+        <p class="error" id="errorMsg"></p>
+    </form>
+</div>
+
+<!-- UPLOAD PAGE -->
+<div class="container" id="uploadPage">
+    <h2>Upload Files or Images</h2>
+    <form onsubmit="submitImage(event)">
+        <input type="file" id="imageInput" accept="image/*" required><br>
+        <button type="submit">Submit</button>
+    </form>
+    <p id="successMsg" class="success"></p>
+    <h3>Uploaded Files or Images</h3>
+    <div class="gallery" id="gallery"></div>
+</div>
+
+<!-- HELP PAGE -->
+<div class="container" id="helpPage">
+    <h2>Help Page</h2>
+    <p>✔ Login using correct username and password.</p>
+    <p>✔ Upload only image files.</p>
+    <p>✔ Click image to view full size.</p>
+</div>
+
+<!-- IMAGE MODAL -->
+<div id="imageModal" class="modal" onclick="closeModal()">
+    <span class="close">&times;</span>
+    <img class="modal-content" id="modalImg">
+</div>
+
+<script>
+
+let uploadedImages = [];
+
+/* Show Login Page */
+function showLogin() {
+    hideAll();
+    loginPage.style.display = "block";
+}
+
+/* Show Upload Page */
+function showUpload() {
+    hideAll();
+    uploadPage.style.display = "block";
+}
+
+/* Show Help Page */
+function showHelp() {
+    hideAll();
+    helpPage.style.display = "block";
+}
+
+/* Hide All Pages */
+function hideAll() {
+    loginPage.style.display = "none";
+    uploadPage.style.display = "none";
+    helpPage.style.display = "none";
+}
+
+/* Login Function */
+function login(event) {
+    event.preventDefault();
+
+    if (username.value === "admin" && password.value === "1234") {
+
+        signInBtn.style.display = "none";
+        afterLoginBtns.style.display = "inline-block";
+
+        showUpload();
+        errorMsg.textContent = "";
+
+    } else {
+        errorMsg.textContent = "Invalid Username or Password!";
+    }
+}
+
+/* Upload Image */
+function submitImage(event) {
+    event.preventDefault();
+    const file = imageInput.files[0];
+
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            uploadedImages.push(e.target.result);
+            displayImages();
+        }
+        reader.readAsDataURL(file);
+
+        successMsg.textContent = "Image Uploaded Successfully ✅";
+        imageInput.value = "";
+    }
+}
+
+/* Display Images */
+function displayImages() {
+    gallery.innerHTML = "";
+    uploadedImages.forEach(src => {
+        const img = document.createElement("img");
+        img.src = src;
+        img.onclick = function(event) {
+            event.stopPropagation();
+            openModal(src);
+        };
+        gallery.appendChild(img);
+    });
+}
+
+/* Modal */
+function openModal(src) {
+    imageModal.style.display = "block";
+    modalImg.src = src;
+}
+
+function closeModal() {
+    imageModal.style.display = "none";
+}
+
+/* HOME BUTTON FUNCTION */
+function goHome() {
+
+    hideAll();
+
+    // Reset buttons
+    signInBtn.style.display = "inline-block";
+    afterLoginBtns.style.display = "none";
+
+    // Clear uploaded images
+    uploadedImages = [];
+    gallery.innerHTML = "";
+    successMsg.textContent = "";
+
+    // Clear login fields
+    username.value = "";
+    password.value = "";
+    errorMsg.textContent = "";
+
+    // Close modal
+    closeModal();
+
+    // Show login page
+    loginPage.style.display = "block";
+}
+
+/* Logout */
+function logout() {
+    goHome();
+}
+
+/* Initial Page */
+hideAll();
+
+
+</script>
+
+
+
+</body>
+</html>
